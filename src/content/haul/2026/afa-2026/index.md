@@ -1,7 +1,7 @@
 ---
 title: "Anime Festival Asia 2026 Haul"
 event: "afa-2026"
-date: 2026-12-18
+date: 2026-11-29
 locations:
   - name: "Anime Festival Asia 2026"
     country: "Singapore"
