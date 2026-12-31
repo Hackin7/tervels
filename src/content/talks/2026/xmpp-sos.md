@@ -1,5 +1,6 @@
 ---
 title: "XMPP SoS"
+event: "40c3-2026"
 date: 2026-12-30
 rating: 3
 tags: [xmpp, messaging, federation]

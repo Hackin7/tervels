@@ -7,6 +7,7 @@ export interface EventMeta {
 
 export const EVENT_CATALOG: EventMeta[] = [
   { slug: 'intel-embedded-cup-2026', name: 'Intel Embedded Cup', year: 2026, location: 'Shanghai, China' },
+  { slug: '40c3-2026', name: '40C3', year: 2026 },
   { slug: 'defcon34-2026', name: 'DEF CON 34', year: 2026, location: 'Las Vegas, United States' },
   { slug: 'off-by-one-2026', name: 'Off By One', year: 2026, location: 'Singapore' },
   { slug: 'nice-hack-2026', name: 'Nice Hack', year: 2026 },
