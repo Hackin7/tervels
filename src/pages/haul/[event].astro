@@ -5,6 +5,7 @@ import BaseLayout from '../../layouts/BaseLayout.astro';
 import { eventMeta } from '../../lib/events';
 import { publishedPosts, postUrlSlug } from '../../lib/aggregates';
 import { publishedHauls } from '../../lib/hauls';
+import { publishedTalks, talkSlug, talksForEvent } from '../../lib/talks';
 
 export async function getStaticPaths() {
   const hauls = publishedHauls(await getCollection('hauls'));
@@ -15,6 +16,7 @@ const { haul } = Astro.props;
 const event = eventMeta(haul.data.event);
 const posts = publishedPosts(await getCollection('posts'))
   .filter(post => post.data.experiences.some(experience => experience.kind === 'event' && experience.slug === haul.data.event));
+const talks = talksForEvent(publishedTalks(await getCollection('talks')), haul.data.event);
 const base = import.meta.env.BASE_URL;
 const title = haul.data.title ?? `${event.name} · ${event.year || 'Unknown year'}`;
 const date = haul.data.date.toISOString().slice(0, 10);
@@ -33,6 +35,16 @@ const { Content } = await render(haul);
         <>
           {index > 0 && ' · '}
           <a href={`${base}/posts/${postUrlSlug(post)}`}>{post.data.title}</a>
+        </>
+      ))}
+    </p>
+  )}
+  {talks.length > 0 && (
+    <p class="haul-related"><strong>Talks:</strong>{' '}
+      {talks.map((talk, index) => (
+        <>
+          {index > 0 && ' · '}
+          <a href={`${base}/talks/${talkSlug(talk)}`}>{talk.data.title}</a> ({talk.data.rating}★)
         </>
       ))}
     </p>
