@@ -1,0 +1,20 @@
+---
+import { starParts } from '../lib/talks';
+
+interface Props {
+  rating: number;
+}
+
+const { rating } = Astro.props;
+---
+<span class="stars" role="img" aria-label={`${rating} out of 5 stars`}>
+  {starParts(rating).map(part => <span class={`star star-${part}`} aria-hidden="true">★</span>)}
+  <span class="stars-value" aria-hidden="true">{rating}</span>
+</span>
+
+<style>
+  .stars { display: inline-flex; align-items: center; gap: 1px; color: #f59e0b; white-space: nowrap; }
+  .star-empty { color: #d4d4d4; }
+  .star-half { background: linear-gradient(90deg, #f59e0b 50%, #d4d4d4 50%); -webkit-background-clip: text; background-clip: text; color: transparent; }
+  .stars-value { margin-left: 0.35rem; color: var(--muted); font-size: 0.85em; }
+</style>

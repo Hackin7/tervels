@@ -101,4 +101,19 @@ const hauls = defineCollection({
   }),
 });
 
-export const collections = { posts, hauls };
+const talks = defineCollection({
+  loader: glob({ pattern: '**/*.md', base: './src/content/talks' }),
+  schema: z.object({
+    title: z.string().min(1),
+    speakers: z.array(z.string().min(1)).default([]),
+    event: z.string().refine(slug => EVENTS_BY_SLUG.has(slug), 'Event must exist in the event catalog.').optional(),
+    date: z.coerce.date(),
+    rating: z.number().min(1).max(5).refine(value => Number.isInteger(value * 2), 'Rating must be in half-star steps.'),
+    tags: z.array(z.string().regex(/^[a-z0-9-]+$/)).default([]),
+    youtube: youtubeVideoId.optional(),
+    slides: z.string().url().optional(),
+    draft: z.boolean().default(false),
+  }),
+});
+
+export const collections = { posts, hauls, talks };

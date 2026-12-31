@@ -1,0 +1,159 @@
+---
+import { getCollection } from 'astro:content';
+import BaseLayout from '../../layouts/BaseLayout.astro';
+import Stars from '../../components/Stars.astro';
+import { eventMeta } from '../../lib/events';
+import { publishedTalks, talkSlug, talkSortFields } from '../../lib/talks';
+
+const talks = publishedTalks(await getCollection('talks'));
+const base = import.meta.env.BASE_URL;
+const events = [...new Set(talks.flatMap(talk => talk.data.event ? [talk.data.event] : []))]
+  .map(slug => ({ slug, ...eventMeta(slug) }))
+  .sort((a, b) => a.name.localeCompare(b.name) || b.year - a.year);
+const tags = [...new Set(talks.flatMap(talk => talk.data.tags))].sort();
+const plural = (count: number) => `${count} talk${count === 1 ? '' : 's'}`;
+---
+<BaseLayout title="Talks · tervels" description="Conference talks I attended, rated out of five stars.">
+  <h1>Talks</h1>
+  <p class="muted">Conference talks I attended, with my rating out of five.</p>
+
+  <form id="talk-controls" class="talk-controls" hidden>
+    <label>Sort
+      <select name="sort">
+        <option value="rating">Highest rated</option>
+        <option value="newest">Newest</option>
+        <option value="oldest">Oldest</option>
+        <option value="event">Event</option>
+        <option value="title">Title</option>
+      </select>
+    </label>
+    <label>Event
+      <select name="event">
+        <option value="">All events</option>
+        {events.map(event => <option value={event.slug}>{event.name} {event.year || ''}</option>)}
+      </select>
+    </label>
+    {tags.length > 0 && (
+      <label>Tag
+        <select name="tag">
+          <option value="">All tags</option>
+          {tags.map(tag => <option value={tag}>{tag}</option>)}
+        </select>
+      </label>
+    )}
+    <label>Rating
+      <select name="min">
+        <option value="0">Any rating</option>
+        <option value="3">3★ and up</option>
+        <option value="4">4★ and up</option>
+        <option value="5">5★ only</option>
+      </select>
+    </label>
+  </form>
+
+  <p id="talk-count" class="muted" aria-live="polite" data-total={talks.length}>{plural(talks.length)}</p>
+  {talks.length > 0 ? (
+    <ol id="talk-list" class="talk-list">
+      {talks.map(talk => {
+        const event = talk.data.event ? eventMeta(talk.data.event) : undefined;
+        return (
+          <li class="card talk-card" data-talk={JSON.stringify(talkSortFields(talk))}>
+            <div class="talk-card-head">
+              <h2><a href={`${base}/talks/${talkSlug(talk)}`}>{talk.data.title}</a></h2>
+              <Stars rating={talk.data.rating} />
+            </div>
+            <p class="muted">
+              {[
+                talk.data.speakers.join(', '),
+                event && `${event.name} ${event.year || ''}`.trim(),
+                talk.data.date.toISOString().slice(0, 10),
+              ].filter(Boolean).join(' · ')}
+            </p>
+            {talk.data.tags.length > 0 && (
+              <div class="experience-chips">
+                {talk.data.tags.map(tag => <span class="experience-chip">{tag}</span>)}
+              </div>
+            )}
+          </li>
+        );
+      })}
+    </ol>
+  ) : (
+    <p class="muted">No talks yet.</p>
+  )}
+  <p id="talk-empty" class="muted" hidden>No talks match these filters.</p>
+</BaseLayout>
+
+<script>
+  import {
+    compareTalks,
+    matchesTalkQuery,
+    parseTalkQuery,
+    talkQueryString,
+    type TalkQuery,
+    type TalkSortFields,
+  } from '../../lib/talk-sort';
+
+  const form = document.querySelector<HTMLFormElement>('#talk-controls');
+  const list = document.querySelector<HTMLOListElement>('#talk-list');
+  const count = document.querySelector<HTMLParagraphElement>('#talk-count');
+  const empty = document.querySelector<HTMLParagraphElement>('#talk-empty');
+
+  if (form && list && count && empty) {
+    const items = [...list.querySelectorAll<HTMLLIElement>('[data-talk]')]
+      .map(element => ({ element, fields: JSON.parse(element.dataset.talk ?? '{}') as TalkSortFields }));
+    const total = Number(count.dataset.total);
+
+    const setSelect = (name: string, value: string) => {
+      const select = form.elements.namedItem(name);
+      if (select instanceof HTMLSelectElement && [...select.options].some(option => option.value === value)) {
+        select.value = value;
+      }
+    };
+
+    const readForm = (): TalkQuery => {
+      const data = new FormData(form);
+      return parseTalkQuery(new URLSearchParams(data as unknown as Record<string, string>).toString());
+    };
+
+    const apply = (query: TalkQuery) => {
+      const sorted = [...items].sort((a, b) => compareTalks(query.sort, a.fields, b.fields));
+      let shown = 0;
+      for (const { element, fields } of sorted) {
+        const visible = matchesTalkQuery(fields, query);
+        element.hidden = !visible;
+        if (visible) shown += 1;
+        list.append(element);
+      }
+      count.textContent = shown === total
+        ? `${total} talk${total === 1 ? '' : 's'}`
+        : `${shown} of ${total} talks`;
+      empty.hidden = shown > 0;
+    };
+
+    const initial = parseTalkQuery(window.location.search);
+    setSelect('sort', initial.sort);
+    setSelect('event', initial.event);
+    setSelect('tag', initial.tag);
+    setSelect('min', String(initial.min));
+    form.hidden = false;
+    apply(readForm());
+
+    form.addEventListener('change', () => {
+      const query = readForm();
+      apply(query);
+      history.replaceState({}, '', `${window.location.pathname}${talkQueryString(query)}${window.location.hash}`);
+    });
+  }
+</script>
+
+<style>
+  .talk-controls { display: flex; flex-wrap: wrap; gap: 0.75rem 1rem; margin: 1.25rem 0 0.5rem; }
+  .talk-controls label { display: grid; gap: 0.2rem; color: var(--muted); font-size: 0.82rem; }
+  .talk-controls select { min-height: 2.35rem; padding: 0.3rem 0.5rem; border: 1px solid var(--border); border-radius: 6px; background: white; color: var(--text); font: inherit; font-size: 0.95rem; }
+  .talk-list { display: grid; gap: 0.85rem; margin: 0.75rem 0 0; padding: 0; list-style: none; }
+  .talk-card[hidden] { display: none; }
+  .talk-card-head { display: flex; justify-content: space-between; align-items: baseline; gap: 0.5rem 1rem; flex-wrap: wrap; }
+  .talk-card h2 { margin: 0; font-size: 1.1rem; }
+  .talk-card p { margin: 0.25rem 0 0; font-size: 0.9rem; }
+</style>
